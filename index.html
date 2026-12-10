@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LongTail Lens — Solana Ecosystem Anomaly Radar</title>
+<meta name="description" content="CoinGecko-powered analytics for long-tail Solana ecosystem tokens, cross-checked with live Solana mainnet RPC data.">
+<style>
+  :root{
+    --bg:#070b14; --panel:#0d1424; --panel2:#111b30; --line:#1e2b47;
+    --text:#e8eefc; --muted:#93a4c4; --accent:#14f195; --accent2:#9945ff;
+    --warn:#ffb020; --bad:#ff5470; --good:#14f195; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:
+    radial-gradient(900px 480px at 85% -10%,rgba(153,69,255,.22),transparent 60%),
+    radial-gradient(800px 420px at -10% 0%,rgba(20,241,149,.14),transparent 55%),var(--bg);color:var(--text)}
+  a{color:var(--accent)}
+  .wrap{max-width:1240px;margin:0 auto;padding:28px 20px 56px}
+  header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+  h1{font-size:clamp(28px,4vw,44px);margin:0;letter-spacing:-.02em}
+  h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);max-width:720px;margin:8px 0 0;line-height:1.55}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  button,input,select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px}
+  button{cursor:pointer;font-weight:600}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:linear-gradient(90deg,#0dcc7d,#7b3fe4);border:none;color:#fff}
+  .badges{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+  .badge{border:1px solid var(--line);background:rgba(13,20,36,.8);border-radius:999px;padding:7px 13px;font-size:13px;color:var(--muted)}
+  .badge b{color:var(--text)}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-right:7px}
+  .dot.ok{background:var(--good)} .dot.err{background:var(--bad)}
+  .banner{display:none;border:1px solid #5a4310;background:#241a05;color:#ffd98a;border-radius:12px;padding:12px 16px;margin:0 0 18px;line-height:1.5}
+  .banner.show{display:block}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:14px 0}
+  @media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.09em}
+  .card .value{font-size:30px;font-weight:800;margin:6px 0 2px}
+  .card .note{color:var(--muted);font-size:13px;line-height:1.45}
+  .cols{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin:14px 0}
+  @media(max-width:900px){.cols{grid-template-columns:1fr}}
+  h2{font-size:19px;margin:0 0 12px}
+  .insight{border-left:3px solid var(--accent);padding:8px 0 8px 14px;margin:0 0 14px;line-height:1.55}
+  .insight.warn{border-color:var(--warn)} .insight.bad{border-color:var(--bad)}
+  .insight b{display:block;margin-bottom:2px}
+  .insight span{color:var(--muted);font-size:14px}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:22px 0 12px}
+  .toolbar .left{display:flex;gap:10px;flex-wrap:wrap}
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+  table{width:100%;border-collapse:collapse;min-width:980px;font-size:14px}
+  th,td{padding:12px 14px;text-align:right;border-bottom:1px solid #16223c;white-space:nowrap}
+  th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;user-select:none}
+  th:first-child,td:first-child{text-align:left}
+  tbody tr:hover{background:#101a2f}
+  .token{display:flex;align-items:center;gap:10px}
+  .token img{width:26px;height:26px;border-radius:50%}
+  .token .sym{color:var(--muted);text-transform:uppercase;font-size:12px}
+  .pos{color:var(--good)} .neg{color:var(--bad)}
+  .scorebar{width:84px;height:8px;background:#1a2742;border-radius:99px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:8px}
+  .scorebar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+  .flag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:11px;margin:1px 2px;color:var(--muted)}
+  .flag.hot{color:#ffd98a;border-color:#5a4310}.flag.risk{color:#ff9db0;border-color:#5c2233}
+  .method{color:var(--muted);line-height:1.65;font-size:14px}
+  .method code{color:var(--text);background:#16223c;padding:1px 6px;border-radius:6px}
+  footer{color:var(--muted);font-size:13px;line-height:1.6;margin-top:28px;border-top:1px solid var(--line);padding-top:18px}
+  .axis{fill:var(--muted);font-size:11px}
+  .empty{padding:36px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>LongTail <span class="grad">Lens</span></h1>
+      <p class="sub">An anomaly radar for long-tail Solana ecosystem tokens. CoinGecko market data is scored for
+      abnormal moves, turnover and drawdown — then read against live Solana mainnet health from public RPC,
+      so a token spike can be judged in network context, not in isolation.</p>
+    </div>
+    <div class="controls">
+      <input id="apiKey" type="password" placeholder="CoinGecko demo API key (optional)" size="30" autocomplete="off">
+      <button id="saveKey" title="Stored only in this browser's localStorage">Save key</button>
+      <button id="refresh" class="primary">↻ Refresh data</button>
+    </div>
+  </header>
+
+  <div class="badges">
+    <span class="badge"><span class="dot" id="cgDot"></span>CoinGecko: <b id="cgStatus">loading…</b></span>
+    <span class="badge"><span class="dot" id="rpcDot"></span>Solana RPC: <b id="rpcStatus">loading…</b></span>
+    <span class="badge">Updated: <b id="updatedAt">—</b></span>
+  </div>
+
+  <div class="banner" id="fallbackBanner"></div>
+
+  <section class="grid" aria-label="Key metrics">
+    <div class="card"><div class="label">Tokens tracked</div><div class="value" id="kTokens">—</div><div class="note" id="kTokensNote">Solana ecosystem category</div></div>
+    <div class="card"><div class="label">Anomalies flagged</div><div class="value" id="kAnomalies">—</div><div class="note">Anomaly score ≥ 55 / 100</div></div>
+    <div class="card"><div class="label">Median 24h move</div><div class="value" id="kMedian">—</div><div class="note">Breadth check: is the tail moving together?</div></div>
+    <div class="card"><div class="label">Solana epoch / slot</div><div class="value" id="kEpoch">—</div><div class="note" id="kEpochNote">via public mainnet RPC</div></div>
+  </section>
+
+  <section class="cols">
+    <div class="card">
+      <h2>🧭 Insights, not just numbers</h2>
+      <div id="insights"><p class="method">Loading market data…</p></div>
+    </div>
+    <div class="card">
+      <h2>⛓️ Solana network context</h2>
+      <div id="network"><p class="method">Querying mainnet RPC…</p></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>📍 Market-cap vs 24h move <span style="color:var(--muted);font-size:13px">(each dot = one token; right = larger, up = pumping)</span></h2>
+    <div id="scatter"></div>
+  </section>
+
+  <div class="toolbar">
+    <div class="left">
+      <select id="segment" aria-label="Segment">
+        <option value="tail" selected>Long tail (excl. top 10 by mcap)</option>
+        <option value="all">All Solana ecosystem</option>
+        <option value="anomalies">Anomalies only (score ≥ 55)</option>
+      </select>
+      <input id="search" type="search" placeholder="Search token / symbol…">
+    </div>
+    <span class="method" id="rowCount"></span>
+  </div>
+
+  <div class="tablewrap">
+    <table id="tokenTable">
+      <thead><tr>
+        <th data-key="name">Token</th><th data-key="current_price">Price</th>
+        <th data-key="price_change_percentage_24h">24h %</th><th>7d trend</th>
+        <th data-key="market_cap">Market cap</th><th data-key="total_volume">24h volume</th>
+        <th data-key="turnover">Vol / MCap*</th><th data-key="ath_change_percentage">From ATH</th>
+        <th data-key="score">Anomaly score</th><th>Flags</th>
+      </tr></thead>
+      <tbody id="tbody"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
+    </table>
+  </div>
+
+  <section class="card" style="margin-top:14px">
+    <h2>🔬 How the anomaly score works</h2>
+    <p class="method">
+      Score (0–100) = <code>40 × min(|24h move| / 20%, 1)</code> +
+      <code>25 × min(turnover / 0.50, 1)</code> +
+      <code>20 × min(|7d move − 24h move| / 30%, 1)</code> +
+      <code>15 × min(|distance from ATH| / 90%, 1)</code>.
+      A high score means “look closer”, not “buy”: it surfaces tokens whose price, trading intensity and
+      trend break disagree with a quiet long-tail baseline. *Vol/MCap is a turnover proxy for liquidity —
+      CoinGecko's markets endpoint does not expose DEX pool depth, so this app never claims it is true liquidity.
+    </p>
+  </section>
+
+  <footer>
+    Data sources: market data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>
+    (<code>/coins/markets?category=solana-ecosystem</code>); network data from Solana public mainnet RPC
+    (<code>api.mainnet-beta.solana.com</code>: getEpochInfo, getSlot, getHealth, getSupply, getVoteAccounts).
+    If either source is unreachable or rate-limited, the page degrades gracefully and labels sample data as sample.
+    For research only — not financial advice.
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ---------- Config ---------- */
+const CONFIG = {
+  coingeckoBase: "https://api.coingecko.com/api/v3",
+  solanaRpc: "https://api.mainnet-beta.solana.com",
+  perPage: 100
+};
+const $ = id => document.getElementById(id);
+let allTokens = [], usingSample = false, sortKey = "score", sortDir = -1;
+
+/* ---------- Formatting ---------- */
+const fmtUsd = v => {
+  if (v == null || !isFinite(v)) return "—";
+  const digits = v >= 1 ? 2 : v >= 0.01 ? 4 : 6;
+  return "$" + Number(v).toLocaleString("en-US",
+    {maximumFractionDigits:digits, minimumFractionDigits:digits});
+};
+const fmtBig = v => v == null || !isFinite(v) ? "—" :
+  "$" + Intl.NumberFormat("en-US",{notation:"compact",maximumFractionDigits:2}).format(v);
+const fmtPct = v => v == null || !isFinite(v) ? "—" : (v>0?"+":"") + v.toFixed(2) + "%";
+const pctClass = v => v == null ? "" : (v >= 0 ? "pos" : "neg");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- Scoring & flags ---------- */
+function enrich(t){
+  const ch24 = t.price_change_percentage_24h ?? 0;
+  const ch7  = t.price_change_percentage_7d_in_currency ?? t.price_change_percentage_7d ?? ch24;
+  const turnover = t.market_cap > 0 ? (t.total_volume || 0) / t.market_cap : 0;
+  const athDist = Math.abs(t.ath_change_percentage ?? 0);
+  const score = Math.round(
+    40 * Math.min(Math.abs(ch24)/20, 1) +
+    25 * Math.min(turnover/0.50, 1) +
+    20 * Math.min(Math.abs(ch7-ch24)/30, 1) +
+    15 * Math.min(athDist/90, 1));
+  const flags = [];
+  if (ch24 >= 15) flags.push(["🚀 surge","hot"]);
+  if (ch24 <= -15) flags.push(["🩸 crash","risk"]);
+  if (turnover >= 0.35) flags.push(["🔥 high turnover","hot"]);
+  if (turnover > 0 && turnover < 0.01) flags.push(["🧊 thin trading","risk"]);
+  if (athDist >= 85) flags.push(["🕳️ deep drawdown","risk"]);
+  if (Math.abs(ch7-ch24) >= 25) flags.push(["↩️ trend break","hot"]);
+  return {...t, ch24, ch7, turnover, score, flags};
+}
+const median = a => { if(!a.length) return null; const s=[...a].sort((x,y)=>x-y);
+  return s.length%2 ? s[(s.length-1)/2] : (s[s.length/2-1]+s[s.length/2])/2; };
+
+/* ---------- Sample fallback (clearly labelled, never passed off as live) ---------- */
+const SAMPLE = [
+ ["sample-alpha","Sample Alpha","salp",0.42,18.4,6.1,4.2e7,1.9e7,-88],["sample-beta","Sample Beta","sbet",1.87,-16.2,9.4,8.6e7,2.4e7,-72],
+ ["sample-gamma","Sample Gamma","sgam",0.031,3.2,4.0,1.2e7,4.1e5,-93],["sample-delta","Sample Delta","sdel",5.64,7.9,22.5,2.1e8,3.8e7,-41],
+ ["sample-epsilon","Sample Epsilon","seps",0.008,-4.6,-18.2,6.4e6,9.8e5,-96],["sample-zeta","Sample Zeta","szet",12.3,1.4,2.1,4.9e8,1.6e7,-28],
+ ["sample-eta","Sample Eta","seta",0.95,24.7,-3.3,2.8e7,1.7e7,-81],["sample-theta","Sample Theta","sthe",0.27,-9.8,-12.4,1.8e7,2.2e6,-90],
+ ["sample-iota","Sample Iota","siot",3.41,5.5,5.9,1.4e8,9.1e6,-55],["sample-kappa","Sample Kappa","skap",0.12,0.8,1.2,9.7e6,6.3e4,-97],
+ ["sample-lambda","Sample Lambda","slam",7.02,-21.3,4.8,6.1e7,2.9e7,-64],["sample-mu","Sample Mu","smu",0.58,11.6,31.0,3.3e7,7.4e6,-77],
+ ["sample-nu","Sample Nu","snu",0.19,6.8,-9.1,1.5e7,3.9e6,-84],["sample-xi","Sample Xi","sxi",2.26,-2.4,3.7,9.4e7,5.2e6,-48],
+ ["sample-omicron","Sample Omicron","somi",0.047,13.9,18.6,8.8e6,2.6e6,-91],["sample-pi","Sample Pi","spi",9.87,2.9,6.4,3.6e8,2.1e7,-33],
+ ["sample-rho","Sample Rho","srho",0.73,-12.7,-20.5,2.4e7,4.8e6,-89],["sample-sigma","Sample Sigma","ssig",4.15,9.3,1.8,1.1e8,1.4e7,-59],
+ ["sample-tau","Sample Tau","stau",0.015,-6.1,8.2,5.9e6,7.7e5,-95],["sample-omega","Sample Omega","some",15.6,4.4,12.9,5.2e8,3.3e7,-22]
+].map(([id,name,symbol,price,c24,c7,mcap,vol,ath],i)=>({
+  id,name,symbol,image:"",current_price:price,market_cap:mcap,market_cap_rank:i+11,total_volume:vol,
+  price_change_percentage_24h:c24,price_change_percentage_7d_in_currency:c7,ath_change_percentage:ath,
+  sparkline_in_7d:{price:Array.from({length:24},(_,k)=>price*(1+(c7/100)*(k/23-0.5)+Math.sin(k+i)*0.02))}
+}));
+
+/* ---------- CoinGecko ---------- */
+async function fetchMarkets(){
+  const key = localStorage.getItem("cg_demo_key") || "";
+  const url = `${CONFIG.coingeckoBase}/coins/markets?vs_currency=usd&category=solana-ecosystem` +
+    `&order=market_cap_desc&per_page=${CONFIG.perPage}&page=1&sparkline=true&price_change_percentage=24h,7d`;
+  const res = await fetch(url, {headers: key ? {"x-cg-demo-api-key": key} : {}});
+  if (!res.ok) throw new Error("CoinGecko HTTP " + res.status + (res.status===429 ? " (rate limited — add a free demo API key above)" : ""));
+  const data = await res.json();
+  if (!Array.isArray(data) || !data.length) throw new Error("CoinGecko returned no rows");
+  return data;
+}
+
+/* ---------- Solana RPC ---------- */
+async function rpc(method, params=[]){
+  const res = await fetch(CONFIG.solanaRpc, {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({jsonrpc:"2.0", id:1, method, params})});
+  if (!res.ok) throw new Error(method + " HTTP " + res.status);
+  const j = await res.json();
+  if (j.error) throw new Error(method + ": " + (j.error.message || "RPC error"));
+  return j.result;
+}
+async function fetchNetwork(){
+  const [epoch, slot, health, supply, votes] = await Promise.allSettled([
+    rpc("getEpochInfo"), rpc("getSlot"), rpc("getHealth"),
+    rpc("getSupply", [{excludeNonCirculatingAccountsList:true}]),
+    rpc("getVoteAccounts")
+  ]);
+  const val = r => r.status === "fulfilled" ? r.value : null;
+  return {epoch:val(epoch), slot:val(slot), health:val(health), supply:val(supply), votes:val(votes),
+          failures:[epoch,slot,health,supply,votes].filter(r=>r.status==="rejected").length};
+}
+
+/* ---------- Rendering ---------- */
+function sparkline(prices){
+  if (!prices || prices.length < 2) return "—";
+  const w=96,h=28,min=Math.min(...prices),max=Math.max(...prices),span=(max-min)||1;
+  const pts = prices.map((p,i)=>`${(i/(prices.length-1)*w).toFixed(1)},${(h-3-((p-min)/span)*(h-6)).toFixed(1)}`).join(" ");
+  const up = prices[prices.length-1] >= prices[0];
+  return `<svg width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up?"#14f195":"#ff5470"}" stroke-width="1.6"/></svg>`;
+}
+function currentRows(){
+  const seg = $("segment").value, q = $("search").value.trim().toLowerCase();
+  let rows = [...allTokens].sort((a,b)=>(b.market_cap||0)-(a.market_cap||0));
+  if (seg === "tail") rows = rows.slice(10);
+  if (seg === "anomalies") rows = rows.filter(t=>t.score>=55);
+  if (q) rows = rows.filter(t=>t.name.toLowerCase().includes(q)||t.symbol.toLowerCase().includes(q));
+  rows.sort((a,b)=>{ const x=a[sortKey]??a.ch24, y=b[sortKey]??b.ch24;
+    return (typeof x==="string" ? x.localeCompare(y) : x-y) * sortDir; });
+  return rows;
+}
+function renderTable(){
+  const rows = currentRows();
+  $("rowCount").textContent = rows.length + " tokens shown" + (usingSample ? " (sample data)" : "");
+  $("tbody").innerHTML = rows.length ? rows.map(t=>`<tr>
+    <td><div class="token">${t.image?`<img src="${esc(t.image)}" alt="">`:""}<span><b>${esc(t.name)}</b><br><span class="sym">${esc(t.symbol)} · #${t.market_cap_rank ?? "—"}</span></span></div></td>
+    <td>${fmtUsd(t.current_price)}</td>
+    <td class="${pctClass(t.ch24)}">${fmtPct(t.ch24)}</td>
+    <td>${sparkline(t.sparkline_in_7d?.price)}</td>
+    <td>${fmtBig(t.market_cap)}</td><td>${fmtBig(t.total_volume)}</td>
+    <td>${t.turnover.toFixed(3)}</td>
+    <td class="${pctClass(t.ath_change_percentage)}">${fmtPct(t.ath_change_percentage)}</td>
+    <td><span class="scorebar"><i style="width:${t.score}%"></i></span><b>${t.score}</b></td>
+    <td style="text-align:left">${t.flags.map(([f,c])=>`<span class="flag ${c}">${f}</span>`).join("") || '<span class="flag">quiet</span>'}</td>
+  </tr>`).join("") : `<tr><td colspan="10" class="empty">No tokens match this filter.</td></tr>`;
+}
+function renderScatter(){
+  const rows = allTokens.filter(t=>t.market_cap>0);
+  if (!rows.length){ $("scatter").innerHTML = '<p class="method">No data.</p>'; return; }
+  const w=1120,h=300,pad=44;
+  const xs = rows.map(t=>Math.log10(t.market_cap));
+  const xMin=Math.min(...xs), xMax=Math.max(...xs);
+  const yMax=Math.max(25,...rows.map(t=>Math.abs(t.ch24)));
+  const X=v=>pad+(Math.log10(v)-xMin)/((xMax-xMin)||1)*(w-pad*2);
+  const Y=v=>h/2-(v/yMax)*(h/2-pad);
+  const dots = rows.map(t=>`<circle cx="${X(t.market_cap).toFixed(1)}" cy="${Y(t.ch24).toFixed(1)}"
+    r="${(3+Math.min(t.turnover,0.6)*9).toFixed(1)}" fill="${t.ch24>=0?"#14f195":"#ff5470"}" fill-opacity="0.65">
+    <title>${esc(t.name)} (${esc(t.symbol.toUpperCase())}) · ${fmtPct(t.ch24)} · mcap ${fmtBig(t.market_cap)} · score ${t.score}</title></circle>`).join("");
+  $("scatter").innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Scatter plot of market cap versus 24 hour change">
+    <line x1="${pad}" y1="${h/2}" x2="${w-pad}" y2="${h/2}" stroke="#2a3a5c"/>
+    <text class="axis" x="${pad}" y="${h-10}">smaller market cap →</text>
+    <text class="axis" x="${w-pad-130}" y="${h-10}">larger market cap</text>
+    <text class="axis" x="6" y="${pad-14}">+${yMax.toFixed(0)}%</text>
+    <text class="axis" x="6" y="${h-pad+22}">−${yMax.toFixed(0)}%</text>${dots}</svg>
+    <p class="method">Dot size = turnover (Vol/MCap). Big dots far from the centre line are where attention and price disagree most.</p>`;
+}
+function renderInsights(){
+  const tail = [...allTokens].sort((a,b)=>(b.market_cap||0)-(a.market_cap||0)).slice(10);
+  const pool = tail.length ? tail : allTokens;
+  const top = [...pool].sort((a,b)=>b.score-a.score)[0];
+  const hot = [...pool].sort((a,b)=>b.turnover-a.turnover)[0];
+  const thin = pool.filter(t=>t.turnover>0&&t.turnover<0.01).length;
+  const med = median(pool.map(t=>t.ch24));
+  const advancers = pool.filter(t=>t.ch24>0).length;
+  const items = [];
+  if (top) items.push(["", `Highest anomaly: ${top.name} (${top.symbol.toUpperCase()}), score ${top.score}`,
+    `24h ${fmtPct(top.ch24)}, turnover ${top.turnover.toFixed(3)}, ${fmtPct(top.ath_change_percentage)} from ATH. ` +
+    (top.turnover>=0.35 ? "Heavy trading backs the move — check whether it is news-driven or a thin-book spike."
+                        : "Trading intensity is modest, so treat the move as fragile until volume confirms it.")]);
+  if (hot && hot!==top) items.push(["warn", `Most intensely traded: ${hot.name}, Vol/MCap ${hot.turnover.toFixed(3)}`,
+    `That is ${(hot.turnover*100).toFixed(0)}% of its entire market cap changing hands in 24h — either genuine rotation into the token or churn that can reverse fast.`]);
+  items.push([med>=0?"":"bad", `Breadth: ${advancers}/${pool.length} long-tail tokens up, median ${fmtPct(med)}`,
+    med>=0 ? "The tail is broadly participating, so individual surges are less likely to be isolated noise."
+           : "Most of the tail is red; any green outlier is swimming against the current and deserves extra scrutiny."]);
+  items.push(["warn", `${thin} token(s) with thin trading (Vol/MCap < 0.01)`,
+    "Thin turnover means quoted prices can gap on small orders — position size and exit liquidity matter more than the headline % move."]);
+  $("insights").innerHTML = items.map(([c,t,s])=>`<div class="insight ${c}"><b>${esc(t)}</b><span>${esc(s)}</span></div>`).join("");
+}
+function renderNetwork(n){
+  if (!n || (!n.epoch && !n.slot)){
+    $("rpcDot").className="dot err"; $("rpcStatus").textContent="unreachable";
+    $("network").innerHTML='<p class="method">Solana public RPC did not respond. Market data above still works; network context is unavailable right now.</p>';
+    return;
+  }
+  $("rpcDot").className="dot ok"; $("rpcStatus").textContent="live (mainnet-beta)";
+  const e=n.epoch||{};
+  const progress = e.slotsInEpoch ? (100*e.slotIndex/e.slotsInEpoch) : null;
+  const circ = n.supply?.value?.circulating, total = n.supply?.value?.total;
+  const active = n.votes?.current?.length, delinq = n.votes?.delinquent?.length;
+  $("kEpoch").textContent = e.epoch ?? "—";
+  $("kEpochNote").textContent = `slot ${Number(n.slot ?? e.absoluteSlot ?? 0).toLocaleString()}` +
+    (progress!=null ? ` · epoch ${progress.toFixed(1)}% complete` : "");
+  const row=(k,v)=>`<div class="insight"><b>${k}</b><span>${v}</span></div>`;
+  $("network").innerHTML =
+    row("Health", esc(n.health ?? "unknown") + (n.failures?` (${n.failures} RPC call(s) failed, shown data is partial)`:"")) +
+    row("Epoch progress", progress!=null ? `${progress.toFixed(2)}% — slot ${Number(e.slotIndex).toLocaleString()} of ${Number(e.slotsInEpoch).toLocaleString()}` : "—") +
+    row("SOL supply", circ!=null ? `${(circ/1e9).toLocaleString("en-US",{maximumFractionDigits:1})}M SOL circulating of ${(total/1e9).toLocaleString("en-US",{maximumFractionDigits:1})}M total` : "—") +
+    row("Validators", active!=null ? `${active} active vote accounts, ${delinq} delinquent — ${delinq===0?"a clean validator set supports trusting on-chain settlement right now.":"delinquency is worth watching before relying on fast finality."}` : "—");
+}
+function renderKpis(){
+  const tail = [...allTokens].sort((a,b)=>(b.market_cap||0)-(a.market_cap||0)).slice(10);
+  $("kTokens").textContent = allTokens.length;
+  $("kTokensNote").textContent = usingSample ? "sample rows (CoinGecko unreachable)" : "Solana ecosystem category, top 100 by mcap";
+  $("kAnomalies").textContent = tail.filter(t=>t.score>=55).length;
+  const med = median(tail.map(t=>t.ch24));
+  $("kMedian").textContent = fmtPct(med);
+  $("kMedian").className = "value " + pctClass(med);
+}
+
+/* ---------- Load ---------- */
+async function load(){
+  $("refresh").disabled = true;
+  const [markets, network] = await Promise.allSettled([fetchMarkets(), fetchNetwork()]);
+  if (markets.status === "fulfilled"){
+    allTokens = markets.value.map(enrich); usingSample = false;
+    $("cgDot").className="dot ok"; $("cgStatus").textContent="live";
+    $("fallbackBanner").className="banner";
+  } else {
+    allTokens = SAMPLE.map(enrich); usingSample = true;
+    $("cgDot").className="dot err"; $("cgStatus").textContent="unavailable";
+    const b=$("fallbackBanner");
+    b.innerHTML = "⚠️ <b>Live CoinGecko data unavailable</b> (" + esc(markets.reason.message) +
+      "). Showing clearly-labelled <b>sample data</b> so the analytics still render. " +
+      "Add a free CoinGecko demo API key above or press Refresh to retry.";
+    b.className="banner show";
+  }
+  renderNetwork(network.status==="fulfilled" ? network.value : null);
+  renderKpis(); renderInsights(); renderScatter(); renderTable();
+  $("updatedAt").textContent = new Date().toLocaleTimeString();
+  $("refresh").disabled = false;
+}
+$("refresh").addEventListener("click", load);
+$("segment").addEventListener("change", renderTable);
+$("search").addEventListener("input", renderTable);
+$("saveKey").addEventListener("click", ()=>{
+  const k=$("apiKey").value.trim();
+  if (k) localStorage.setItem("cg_demo_key", k); else localStorage.removeItem("cg_demo_key");
+  $("apiKey").value=""; load();
+});
+document.querySelectorAll("th[data-key]").forEach(th=>th.addEventListener("click",()=>{
+  const k=th.dataset.key;
+  if (sortKey===k) sortDir*=-1; else { sortKey=k; sortDir = k==="name" ? 1 : -1; }
+  renderTable();
+}));
+load();
+</script>
+</body>
+</html>
